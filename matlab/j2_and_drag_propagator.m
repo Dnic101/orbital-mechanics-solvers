@@ -9,7 +9,7 @@ function j2_and_drag_propagator
 % Earth-centered inertial, equatorial XYZ frame; +Z is Earth's north pole.
 % State = [x;y;z;vx;vy;vz], position [km], velocity [km/s], time [s].
 % Elements = [a,e,i,Omega,omega,nu], angles entered in degrees.
-% Problem 1 includes only central gravity and J2. Problems 2a/2b include
+% The J2 case includes only central gravity and J2. The drag cases include
 % only central gravity and drag. The spherical atmosphere is stationary
 % in this inertial frame (no atmospheric rotation, winds, or lift).
 % CD*A/m is constant. No solar/lunar gravity or other harmonics are used.
@@ -72,7 +72,7 @@ fprintf('mu = %.0f km^3/s^2; R = %.0f km; J2 = %.8g\n', ...
     C.mu,C.R,C.J2);
 fprintf('Circularization gap tolerance = %.1f km\n',C.gapTol);
 
-%% PROBLEM 1 - INITIAL CONDITIONS AND ANALYTICAL PRECESSION
+%% J2 CASE - INITIAL CONDITIONS AND ANALYTICAL PRECESSION
 % Choose a = 8000 km, e = 0.1, i = 40 deg, Omega = 30 deg,
 % omega = 30 deg, nu = 0 deg. Thus hp = 822 km and ha = 2422 km.
 % These are initial osculating elements, rather than mean elements.
@@ -103,7 +103,7 @@ fprintf('Theory nodal rate   = %.9g rad/s = %.6f deg/day\n', ...
 fprintf('Theory perigee rate = %.9g rad/s = %.6f deg/day\n', ...
     rateTheory(2),rateTheory(2)*radToDegDay);
 
-%% PROBLEM 1 - CARTESIAN PROPAGATION AND RATE VERIFICATION
+%% J2 CASE - CARTESIAN PROPAGATION AND RATE VERIFICATION
 % Forty initial orbital periods resolve many short-period cycles and give
 % a robust secular slope. Unwrap angular histories before fitting them.
 % First-four-period detail plots show at least three oscillation cycles.
@@ -125,7 +125,7 @@ fprintf('Fitted nodal rate   = %.6f deg/day; difference = %.4f %%\n', ...
 fprintf('Fitted perigee rate = %.6f deg/day; difference = %.4f %%\n', ...
     rateFit(2)*radToDegDay,rateErrorPct(2));
 % These are rounded endpoint estimates, separate from the numerical fits.
-% Confirm the displayed readings against P1_Precession.png when reviewing.
+% Confirm the displayed readings against J2_Precession.png when reviewing.
 graphAngles = round(E1([1 end],4:5)*180/pi,1);
 graphDays = round((t1(end)-t1(1))/86400,2);
 rateGraph = (graphAngles(2,:)-graphAngles(1,:))/graphDays;
@@ -152,8 +152,8 @@ assert(energyDrift<1e-6 && hzDrift<1e-6,'J2 invariants drift excessively.');
 
 f=figure('Color','w','Position',[100 100 900 950]);
 elementPlots(t1/86400,E1,'Time [days]');
-saveFigure(f,outputDir,'P1_Elements');
-captionFile(outputDir,1,'P1_Elements','All required osculating elements over 40 initial orbital periods.');
+saveFigure(f,outputDir,'J2_Elements');
+captionFile(outputDir,1,'J2_Elements','All six osculating elements over 40 initial orbital periods.');
 
 f=figure('Color','w','Position',[100 100 900 950]);
 detail = t1<=4*T1;
@@ -162,12 +162,12 @@ D1(:,4)=nodeResidual; D1(:,5)=periResidual;
 elementPlots(t1(detail)/T1,D1(detail,:),'Time / initial orbital period');
 subplot(5,1,4); ylabel('\Omega residual [deg]');
 subplot(5,1,5); ylabel('\omega residual [deg]');
-saveFigure(f,outputDir,'P1_Oscillation_Detail');
+saveFigure(f,outputDir,'J2_Oscillation_Detail');
 peakCounts = countPeaks(D1(detail,:));
 fprintf('First four periods: local maxima [a e i node-residual peri-residual] = ');
 fprintf('%d ',peakCounts); fprintf('\n');
 assert(all(peakCounts>=4),'Fewer than three complete oscillation cycles resolved.');
-captionFile(outputDir,2,'P1_Oscillation_Detail', ...
+captionFile(outputDir,2,'J2_Oscillation_Detail', ...
     'First four periods; linear trends removed only from RAAN and argument of perigee.');
 
 f=figure('Color','w','Position',[100 100 900 650]);
@@ -181,12 +181,12 @@ for k=1:2
     legend('Numerical osculating','Initial-element theory','Linear fit', ...
         'Location','best');
 end
-saveFigure(f,outputDir,'P1_Precession');
-captionFile(outputDir,3,'P1_Precession', ...
+saveFigure(f,outputDir,'J2_Precession');
+captionFile(outputDir,3,'J2_Precession', ...
     'Raw angular histories, first-order initial-element predictions, and linear fits.');
-writeHistory(fullfile(outputDir,'P1_History.csv'),t1,y1,E1,C);
+writeHistory(fullfile(outputDir,'J2_History.csv'),t1,y1,E1,C);
 
-%% PROBLEM 2a - LOW-EARTH ORBIT AND EXPONENTIAL ATMOSPHERE
+%% DRAG CASE - LOW-EARTH ORBIT AND EXPONENTIAL ATMOSPHERE
 % Choose a 200 x 250 km ellipse. The six elements are
 % a = 6603 km, e = 25/6603, i = 40 deg, Omega = 30 deg,
 % omega = 30 deg, and nu = 0 deg. Choose beta = CD*A/m = 0.002 m^2/kg.
@@ -240,8 +240,8 @@ subplot(5,1,3); ylim(coe2(3)+[-0.001 0.001]);
 set(gca,'YTick',coe2(3)+[-0.001 0 0.001]);
 subplot(5,1,4); ylim(coe2(4)+[-0.001 0.001]);
 set(gca,'YTick',coe2(4)+[-0.001 0 0.001]);
-saveFigure(f,outputDir,'P2a_Elements');
-captionFile(outputDir,4,'P2a_Elements', ...
+saveFigure(f,outputDir,'Drag_Elements');
+captionFile(outputDir,4,'Drag_Elements', ...
     'Elements through first 1-km near-circle event; constant plane angles use fixed scales.');
 
 f=figure('Color','w','Position',[100 100 900 650]);
@@ -258,12 +258,12 @@ plot((tz-tc)/3600,gapZ); hold on;
 plot((tz-tc)/3600,C.gapTol*ones(size(tz)),'--'); grid on;
 xlabel('Hours before circularization event'); ylabel('h_a-h_p [km]');
 legend('Altitude gap','1 km criterion','Location','best');
-saveFigure(f,outputDir,'P2a_Apogee_Perigee');
-captionFile(outputDir,5,'P2a_Apogee_Perigee', ...
+saveFigure(f,outputDir,'Drag_Apogee_Perigee');
+captionFile(outputDir,5,'Drag_Apogee_Perigee', ...
     'Apogee/perigee decay and first descending crossing of the 1-km gap criterion.');
-writeHistory(fullfile(outputDir,'P2a_History.csv'),t2a,y2a,E2a,C);
+writeHistory(fullfile(outputDir,'Drag_History.csv'),t2a,y2a,E2a,C);
 
-%% PROBLEM 2b - 80 KM EVENT AND HALF-LIFETIME DRAG PARAMETER
+%% DEORBIT CASE - 80 KM EVENT AND HALF-LIFETIME DRAG PARAMETER
 % De-orbit means ||r||-R=80 km on the first descending crossing.
 % Do not stop when the osculating perigee first becomes 80 km.
 % Orbit-averaged slow decay suggests t_deorbit is approximately 1/beta.
@@ -326,8 +326,8 @@ ylim([60 150]); % Resolve the actual crossing; osculating perigee exits below.
 xlabel('Hours before baseline de-orbit'); ylabel('Altitude [km]');
 legend('Actual','Osculating perigee','Osculating apogee','80 km', ...
     'Location','best');
-saveFigure(f,outputDir,'P2b_Deorbit');
-captionFile(outputDir,6,'P2b_Deorbit', ...
+saveFigure(f,outputDir,'Deorbit_Altitude');
+captionFile(outputDir,6,'Deorbit_Altitude', ...
     'Actual altitude for baseline and selected beta; final panel is limited to 60-150 km.');
 
 %% VALIDATION AND PHYSICAL INTERPRETATION
@@ -380,14 +380,14 @@ fprintf('Fine-minus-selected 80 km event time [s]: %.6f\n', ...
 assert(abs(S0fine.t80-S0.t80)<60,'Baseline time not converged to 60 s.');
 assert(abs(SHfine.t80-SH.t80)<60,'Selected time not converged to 60 s.');
 % Cross-check against standalone coe_from_sv.m.
-courseError1 = compareCourseHelper(y1,E1,C.mu);
-courseError2 = compareCourseHelper(y2a,E2a,C.mu);
+converterError1 = compareElementConverter(y1,E1,C.mu);
+converterError2 = compareElementConverter(y2a,E2a,C.mu);
 fprintf('Element-converter max errors [a(km),e,i(rad),RAAN(rad),omega(rad)]:\n');
-fprintf('J2   : '); fprintf('%.3g ',courseError1); fprintf('\n');
-fprintf('Drag : '); fprintf('%.3g ',courseError2); fprintf('\n');
-assert(max([courseError1(1),courseError2(1)])<1e-5, ...
+fprintf('J2   : '); fprintf('%.3g ',converterError1); fprintf('\n');
+fprintf('Drag : '); fprintf('%.3g ',converterError2); fprintf('\n');
+assert(max([converterError1(1),converterError2(1)])<1e-5, ...
     'Element-converter semimajor-axis cross-check failed.');
-assert(max([courseError1(2:5),courseError2(2:5)])<1e-7, ...
+assert(max([converterError1(2:5),converterError2(2:5)])<1e-7, ...
     'Element-converter angle/eccentricity cross-check failed.');
 
 % Save full baseline and selected histories including Cartesian states.
@@ -397,9 +397,9 @@ E80Base=stateHistory(y80Base,C.mu);
 t80Half=linspace(0,SH.t80,30001).';
 y80Half=deval(SH.sol,t80Half).';
 E80Half=stateHistory(y80Half,C.mu);
-writeHistory(fullfile(outputDir,'P2b_Baseline_History.csv'), ...
+writeHistory(fullfile(outputDir,'Deorbit_Baseline_History.csv'), ...
     t80Base,y80Base,E80Base,C);
-writeHistory(fullfile(outputDir,'P2b_Selected_History.csv'), ...
+writeHistory(fullfile(outputDir,'Deorbit_Selected_History.csv'), ...
     t80Half,y80Half,E80Half,C);
 energyDrag=sum(y80Base(:,4:6).^2,2)/2 ...
     -C.mu./sqrt(sum(y80Base(:,1:3).^2,2));
@@ -428,7 +428,7 @@ Results.trials=trials; Results.fineDelta_s=fineDelta;
 Results.fineHalfErrorPct=fineHalfError;
 Results.energyDrift=energyDrift; Results.hzDrift=hzDrift;
 Results.twoBodyError=twoBodyError; Results.planeError_deg=planeError;
-Results.courseError1=courseError1; Results.courseError2=courseError2;
+Results.converterError1=converterError1; Results.converterError2=converterError2;
 Results.dragMaxEnergyIncrease=maxEnergyIncrease;
 Results.eventResidual_km=[norm(S0.y80(1:3))-C.R-C.deorbit, ...
     norm(SH.y80(1:3))-C.R-C.deorbit];
@@ -648,23 +648,23 @@ counts=sum(X(2:end-1,:)>X(1:end-2,:) & ...
     X(2:end-1,:)>=X(3:end,:),1);
 end
 
-function maxError=compareCourseHelper(Y,E,mu)
-% Course output: [h,e,RAAN,i,omega,nu,a]. Main history: [a,e,i,RAAN,omega].
+function maxError=compareElementConverter(Y,E,mu)
+% Converter output: [h,e,RAAN,i,omega,nu,a]. Main history: [a,e,i,RAAN,omega].
 ix=unique(round(linspace(1,size(Y,1),80)));
 maxError=zeros(1,5); used=0;
 for k=ix
-    if E(k,2)<=1e-6, continue; end % Course helper's circular convention.
-    c=course_coe_from_sv(Y(k,1:3),Y(k,4:6),mu);
+    if E(k,2)<=1e-6, continue; end % Standalone converter's circular convention.
+    c=standalone_coe_from_sv(Y(k,1:3),Y(k,4:6),mu);
     mapped=c([7 2 4 3 5]); delta=mapped-E(k,:);
     delta(3:5)=atan2(sin(delta(3:5)),cos(delta(3:5)));
-    assert(all(isfinite(delta)) && isreal(delta),'Nonfinite course-helper result.');
+    assert(all(isfinite(delta)) && isreal(delta),'Nonfinite element-converter result.');
     maxError=max(maxError,abs(delta)); used=used+1;
 end
-assert(used>0,'No nonsingular states available for course-helper check.');
+assert(used>0,'No nonsingular states available for element-converter check.');
 end
 
 function writeRunTables(out,R)
-caseName={'Problem 1 - J2';'Problems 2a/2b - drag'};
+caseName={'J2 case';'Drag cases'};
 v=[R.coe1;R.coe2];
 hp=v(:,1).*(1-v(:,2))-R.constants.R;
 ha=v(:,1).*(1+v(:,2))-R.constants.R;
@@ -676,11 +676,11 @@ T=table({'RAAN';'Argument of perigee'},R.rateTheory_deg_day.', ...
     R.rateFit_deg_day.',R.rateGraph_deg_day.',R.rateErrorPct.', ...
     'VariableNames',{'Angle','Theory_deg_day','Fit_deg_day', ...
     'RoundedEndpoint_deg_day','FitDifference_percent'});
-writetable(T,fullfile(out,'P1_Precession_Rates.csv'));
+writetable(T,fullfile(out,'J2_Precession_Rates.csv'));
 T=array2table([R.trials(:,1),R.trials(:,2),R.trials(:,2)/86400, ...
     100*R.trials(:,3)],'VariableNames', ...
     {'CD_A_m_m2_kg','Deorbit_s','Deorbit_days','HalfTargetError_percent'});
-writetable(T,fullfile(out,'P2b_Search_Trials.csv'));
+writetable(T,fullfile(out,'Deorbit_Search_Trials.csv'));
 labels={'J2 nodal rate difference';'J2 perigee rate difference'; ...
     'J2 total energy drift';'J2 axial angular momentum drift'; ...
     'Two-body semimajor axis change';'Two-body eccentricity change'; ...
@@ -694,8 +694,8 @@ labels={'J2 nodal rate difference';'J2 perigee rate difference'; ...
 metric=[abs(R.rateErrorPct(:));R.energyDrift;R.hzDrift; ...
     R.twoBodyError(1:2).';R.planeError_deg(:);abs(R.eventResidual_km(:)); ...
     abs(R.fineDelta_s(:));abs(R.halfErrorPct);abs(R.fineHalfErrorPct); ...
-    max([R.courseError1(1),R.courseError2(1)]); ...
-    max([R.courseError1(2:5),R.courseError2(2:5)]); ...
+    max([R.converterError1(1),R.converterError2(1)]); ...
+    max([R.converterError1(2:5),R.converterError2(2:5)]); ...
     R.dragMaxEnergyIncrease];
 limit=[2;2;1e-6;1e-6;1e-3;1e-7;1e-6;1e-6;1e-5;1e-5;60;60;10;10; ...
     1e-5;1e-7;1e-8];
@@ -722,14 +722,14 @@ fprintf(fid,'Earth-centered inertial equatorial XYZ; +Z north.\n');
 fprintf(fid,'Position km, velocity km/s, integration time s, input angles deg.\n');
 fprintf(fid,'mu = %.0f km^3/s^2; R = %.0f km; J2 = %.8g.\n', ...
     R.constants.mu,R.constants.R,R.constants.J2);
-fprintf(fid,'P1: central gravity + J2 only. P2: central gravity + drag only.\n');
+fprintf(fid,'J2 case: central gravity + J2 only. Drag cases: central gravity + drag only.\n');
 fprintf(fid,'Spherical exponential atmosphere stationary in the inertial frame.\n');
 fprintf(fid,'No atmospheric rotation/winds/lift; constant CD*A/m [m^2/kg].\n');
 fprintf(fid,'rho = rho0*exp(-(alt-h0)/H); alt,h0,H in km; rho in kg/m^3.\n');
 fprintf(fid,'a_drag = -0.5*(CD*A/m)*rho*1000*norm(v_km)*v_km [km/s^2].\n');
 fprintf(fid,'The factor 1000 converts the mixed SI/km quantities correctly.\n\n');
 
-fprintf(fid,'PROBLEM 1 - INITIAL CONDITIONS AND PRECESSION CALCULATION\n');
+fprintf(fid,'J2 CASE - INITIAL CONDITIONS AND PRECESSION CALCULATION\n');
 writeSummaryInitial(fid,R.coe1,R.constants);
 fprintf(fid,'p = a*(1-e^2) = %.6f km\n',R.p1_km);
 fprintf(fid,'n = sqrt(mu/a^3) = %.12g rad/s\n',R.n1_rad_s);
@@ -764,7 +764,7 @@ fprintf(fid,'Small theory/fit differences are expected: initial osculating\n');
 fprintf(fid,'elements enter first-order averaged formulas; direct integration\n');
 fprintf(fid,'retains short-period and higher-order effects.\n\n');
 
-fprintf(fid,'PROBLEM 2a - DRAG AND APPROXIMATE CIRCULARIZATION\n');
+fprintf(fid,'DRAG CASE - DRAG AND APPROXIMATE CIRCULARIZATION\n');
 writeSummaryInitial(fid,R.coe2,R.constants);
 fprintf(fid,'Baseline CD*A/m = %.8f m^2/kg.\n',R.beta0);
 fprintf(fid,'For example CD=2, A=0.1 m^2, m=100 kg yields 0.002 m^2/kg.\n');
@@ -787,7 +787,7 @@ fprintf(fid,'Apogee initially falls faster because drag is strongest near perige
 fprintf(fid,'i and RAAN stay fixed for this stationary spherical atmosphere.\n');
 fprintf(fid,'omega becomes sensitive as e decreases; this is not plane rotation.\n\n');
 
-fprintf(fid,'PROBLEM 2b - FIRST ACTUAL 80 KM CROSSING AND HALF-TIME PARAMETER\n');
+fprintf(fid,'DEORBIT CASE - FIRST ACTUAL 80 KM CROSSING AND HALF-TIME PARAMETER\n');
 fprintf(fid,'Terminal event: norm(r)-6378-80=0, descending crossing.\n');
 fprintf(fid,'Osculating perigee reaching 80 km does NOT terminate the run.\n');
 fprintf(fid,'Baseline time = %.6f s = %.8f days, CD*A/m=%.8f m^2/kg.\n', ...
@@ -806,7 +806,7 @@ if size(R.trials,1)==1
 else
     fprintf(fid,'Bracketing/bisection followed; %d trials recorded.\n',size(R.trials,1));
 end
-fprintf(fid,'All tested values and errors are in P2b_Search_Trials.csv.\n\n');
+fprintf(fid,'All tested values and errors are in Deorbit_Search_Trials.csv.\n\n');
 
 fprintf(fid,'VALIDATION RESULTS\n');
 fprintf(fid,'All programmed checks passed during THIS MATLAB run.\n');
@@ -822,11 +822,11 @@ fprintf(fid,'Refinement: RelTol 1e-10 -> 2e-11; AbsTol /5; MaxStep 240 -> 120 s.
 fprintf(fid,'Fine-minus-nominal baseline / selected time [s]: %.6f / %.6f.\n', ...
     R.fineDelta_s);
 fprintf(fid,'Refined half-time error: %.6f percent.\n',R.fineHalfErrorPct);
-fprintf(fid,'Course helper checked against 80 sampled nonsingular states per case.\n');
+fprintf(fid,'Standalone element converter checked against 80 sampled nonsingular states per case.\n');
 fprintf(fid,'J2 max differences [a(km),e,i(rad),RAAN(rad),omega(rad)]: ');
-fprintf(fid,'%.3g ',R.courseError1);fprintf(fid,'\n');
+fprintf(fid,'%.3g ',R.converterError1);fprintf(fid,'\n');
 fprintf(fid,'Drag max differences in same order: ');
-fprintf(fid,'%.3g ',R.courseError2);fprintf(fid,'\n\n');
+fprintf(fid,'%.3g ',R.converterError2);fprintf(fid,'\n\n');
 fprintf(fid,'SOURCES\n');
 fprintf(fid,'Curtis, Orbital Mechanics for Engineering Students, 1st ed. (2005):\n');
 fprintf(fid,'pp.159-161 Alg.4.1; pp.172-175 Eqs.4.35,4.36,4.44/Alg.4.2;\n');
@@ -837,8 +837,7 @@ fprintf(fid,'Six figures: PNG, PDF, and editable FIG; see Figure_Captions.txt.\n
 fprintf(fid,'Four histories: elements, Cartesian states, actual/apsidal altitudes.\n');
 fprintf(fid,'Summary tables, JSON, MAT data, console log, and validation CSV.\n');
 fprintf(fid,'MATLAB_Code_Appendix.txt contains the exact source used for this run.\n');
-fprintf(fid,'j2_and_drag_propagator.m is retained to meet the actual .m-file requirement.\n');
-fprintf(fid,'A plain .txt alone cannot contain the required plotted histories.\n');
+fprintf(fid,'A plain .txt alone cannot contain the plotted histories.\n');
 end
 
 function writeSummaryInitial(fid,E,C)
@@ -854,7 +853,7 @@ x=acos(max(-1,min(1,x)));
 end
 
 %% STANDALONE ELEMENT-CONVERTER CROSS-CHECK
-function coe = course_coe_from_sv(R, V, mu)
+function coe = standalone_coe_from_sv(R, V, mu)
 % Delegates to the repository's clean coe_from_sv.m implementation.
 coe = coe_from_sv(R, V, mu);
 end

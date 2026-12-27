@@ -100,7 +100,7 @@ r12  = r1 - r2;              % Body 1 relative to body 2 [km]
 r1cm = r1 - Rcm;             % Body 1 relative to CM [km]
 r2cm = r2 - Rcm;             % Body 2 relative to CM [km]
 
-%% Generate and save the six required 3D plots
+%% Generate and save the six 3D plots
 
 % Save results beside this script, regardless of the current folder.
 scriptDir = fileparts(mfilename('fullpath'));
@@ -224,7 +224,7 @@ VcmExact = repmat(V0.',numel(t),1);
 cmError = max(sqrt(sum((Rcm-RcmExact).^2,2)));
 cmVelocityError = max(sqrt(sum((Vcm-VcmExact).^2,2)));
 
-%% Bonus - Independently propagate body 1 relative to the CM
+%% Independent check - Independently propagate body 1 relative to the CM
 
 % Let rho1 = r1-Rcm, r = r2-r1, and alpha = m2/M.
 % Then rho1 = -alpha*r and norm(rho1) = alpha*norm(r).
@@ -237,25 +237,25 @@ cmVelocityError = max(sqrt(sum((Vcm-VcmExact).^2,2)));
 
 muDoublePrime = mu*(m2/M)^3;  % Effective parameter [km^3/s^2]
 
-rho10 = r10 - R0;            % Bonus initial position [km]
-u10   = v10 - V0;            % Bonus initial velocity [km/s]
+rho10 = r10 - R0;            % Independent-check initial position [km]
+u10   = v10 - V0;            % Independent-check initial velocity [km/s]
 Q0 = [rho10; u10];           % Six scalar initial conditions
 
-bonusOptions = odeset('RelTol',1e-11, ...
+checkOptions = odeset('RelTol',1e-11, ...
                       'AbsTol',absTol6, ...
                       'MaxStep',T/300);
 
 [~,Q] = ode45(@(t,Q) cmBodyODE(t,Q,muDoublePrime), ...
-              tspan,Q0,bonusOptions);
+              tspan,Q0,checkOptions);
 
-rho1Bonus = Q(:,1:3);
-bonusError = max(sqrt(sum((rho1Bonus-r1cm).^2,2)));
+rho1Check = Q(:,1:3);
+checkError = max(sqrt(sum((rho1Check-r1cm).^2,2)));
 
-%% Generate and save the bonus 3D plot
+%% Generate and save the independent-check 3D plot
 
 fig = figure('Color','w','Position',[100 100 900 700]);
 
-plot3(rho1Bonus(:,1),rho1Bonus(:,2),rho1Bonus(:,3), ...
+plot3(rho1Check(:,1),rho1Check(:,2),rho1Check(:,3), ...
       'k-','LineWidth',1.3);
 hold on;
 
@@ -269,9 +269,9 @@ plot3(0,0,0,'k+','MarkerSize',10,'LineWidth',1.3);
 xlabel('x (km)');
 ylabel('y (km)');
 zlabel('z (km)');
-title('Bonus: Independent propagation of m_1 relative to the CM');
+title('Independent propagation of m_1 relative to the CM');
 
-legend('Bonus ODE','Full two-body solution','CM', ...
+legend('Independent ODE','Full two-body solution','CM', ...
        'Location','southoutside','Orientation','horizontal');
 
 axis equal;
@@ -284,7 +284,7 @@ ax = gca;
 ax.Toolbar.Visible = 'off';
 set(fig,'PaperPositionMode','auto');
 
-print(fig,fullfile(outDir,'07_Bonus_m1_relative_to_CM.png'), ...
+print(fig,fullfile(outDir,'07_Independent_m1_relative_to_CM.png'), ...
       '-dpng','-r300');
 
 

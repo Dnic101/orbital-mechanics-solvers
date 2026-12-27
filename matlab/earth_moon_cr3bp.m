@@ -59,7 +59,7 @@ fprintf('====================================================\n\n');
 fprintf('Mass parameter: mu = %.12f\n',mu);
 fprintf('Earth: barycentric x = %.6f km\n',xE_nd*R);
 fprintf('Moon : barycentric x = %.6f km\n\n',xM_nd*R);
-%% PROBLEM 1 - POLYNOMIAL SOLUTION FOR L1, L2, AND L3
+%% COLLINEAR POINTS - POLYNOMIAL SOLUTION FOR L1, L2, AND L3
 %
 % Define xi = x_dimensional/R and u = xi + mu. Thus u measures the
 % nondimensional x-coordinate from Earth. The physical regions are:
@@ -107,7 +107,7 @@ LPpoly = [xiL1_poly, 0, 0; ...
           xiL5, etaL5, 0];
 LP_km = R*LPpoly;
 fprintf('====================================================\n');
-fprintf('PROBLEM 1 - POLYNOMIAL / ANALYTICAL RESULTS\n');
+fprintf('COLLINEAR POINTS - POLYNOMIAL / ANALYTICAL RESULTS\n');
 fprintf('====================================================\n\n');
 for k = 1:5
     fprintf('%s = (%14.6f, %14.6f, %8.3f) km\n', ...
@@ -117,7 +117,7 @@ fprintf('\nNondimensional collinear locations:\n');
 for k = 1:3
     fprintf('%s xi = %.12f\n',pointNames{k},xiPoly(k));
 end
-%% PROBLEM 2 - ABSOLUTE-VALUE EQUATION AND NUMERICAL ROOT SOLVER
+%% COLLINEAR POINTS - ABSOLUTE-VALUE EQUATION AND NUMERICAL ROOT SOLVER
 %
 % Curtis Eq. (2.195), using mu for the secondary mass fraction:
 %   f(xi) = (1-mu)(xi+mu)/|xi+mu|^3
@@ -136,7 +136,7 @@ nearGuesses = xiPoly + [0.02; 0.02; -0.02];
 xiNum = zeros(3,1);
 nearResiduals = zeros(3,1);
 fprintf('\n====================================================\n');
-fprintf('PROBLEM 2 - NUMERICAL ROOT SOLUTION\n');
+fprintf('COLLINEAR POINTS - NUMERICAL ROOT SOLUTION\n');
 fprintf('====================================================\n\n');
 for k = 1:3
     [xiNum(k),nearResiduals(k),exitflag] = ...
@@ -154,7 +154,7 @@ for k = 1:3
     fprintf('    polynomial/numerical difference = %.3e km\n\n', ...
         abs(xiNum(k)-xiPoly(k))*R);
 end
-%% PROBLEM 2 - FINITE INITIAL-GUESS INVESTIGATION
+%% COLLINEAR POINTS - FINITE INITIAL-GUESS INVESTIGATION
 %
 % Sweep 801 scalar guesses on [-2,2], separated by 0.005.
 % Report the farthest SUCCESSFUL TESTED guess for each root. These results
@@ -231,8 +231,8 @@ grid on;
 xlabel('Initial guess \xi_0 [nondimensional]');
 ylabel('Validated root reached');
 title('fzero: sampled initial-guess convergence');
-SaveFigure(fig,outputDir,'P2_InitialGuess_Investigation');
-%% PROBLEM 3 - PROPAGATE PERTURBED STATES FOR THREE PERIODS
+SaveFigure(fig,outputDir,'Collinear_InitialGuess_Investigation');
+%% PERTURBED PROPAGATION - PERTURBED STATES FOR THREE PERIODS
 %
 % Since n = 1, three Earth-Moon orbital periods correspond to tf = 6*pi.
 % Every initial state is displaced by +1e-4 in x (38.44 km) and has zero
@@ -287,7 +287,7 @@ maxDisplacement_km = zeros(5,1);
 finalDisplacement_km = zeros(5,1);
 maxJacobiDrift = zeros(5,1);
 fprintf('====================================================\n');
-fprintf('PROBLEM 3 - CR3BP PROPAGATION AND INTERPRETATION\n');
+fprintf('PERTURBED PROPAGATION - CR3BP PROPAGATION AND INTERPRETATION\n');
 fprintf('====================================================\n\n');
 fprintf('Time interval: 0 to %.12f nondimensional = 3 periods.\n',tspan(2));
 fprintf('Initial x perturbation: %.3e nondimensional = %.3f km.\n', ...
@@ -334,7 +334,7 @@ for k = 1:5
     legend('Spacecraft trajectory','Earth','Moon', ...
         [pointNames{k},' equilibrium'],'Perturbed initial condition', ...
         'Location','best');
-    SaveFigure(fig,outputDir,['P3_',pointNames{k},'_Rotating']);
+    SaveFigure(fig,outputDir,['Perturbed_',pointNames{k},'_Rotating']);
     % Supplemental zooms make the smaller trajectories visible. The axes
     % remain barycentric x/y coordinates in km; their origin is not shifted.
     % These supplement, rather than replace, the five full-context figures.
@@ -352,13 +352,13 @@ for k = 1:5
         title([pointNames{k},': rotating-frame close-up, three periods']);
         legend('Spacecraft trajectory',[pointNames{k},' equilibrium'], ...
             'Initial condition','Final condition','Location','best');
-        SaveFigure(fig,outputDir,['P3_',pointNames{k},'_Rotating_CloseUp']);
+        SaveFigure(fig,outputDir,['Perturbed_',pointNames{k},'_Rotating_CloseUp']);
     end
 end
 fprintf(['Stability interpretation: L1-L3 are unstable; the L4/L5 results\n', ...
     'are consistent with local stability in the ideal Earth-Moon model.\n', ...
     'Finite-duration integrations alone do not establish stability.\n\n']);
-%% FIVE-POINT BONUS - TRANSFORM EACH TRAJECTORY TO THE INERTIAL FRAME
+%% INERTIAL FRAME - TRANSFORM EACH TRAJECTORY TO THE INERTIAL FRAME
 %
 % Both frames have the barycenter as origin and the same z-axis.
 % At t = 0 the rotating +x-axis points toward the Moon, so choosing the
@@ -374,7 +374,7 @@ fprintf(['Stability interpretation: L1-L3 are unstable; the L4/L5 results\n', ..
 % remain near their reference circles; departure from a collinear point
 % appears as departure from its corresponding equilibrium circular motion.
 % Frame rotation changes the plotted shape, not the underlying stability.
-% No velocity transformation is needed because the bonus asks for positions.
+% No velocity transformation is needed because only positions are plotted.
 for k = 1:5
     t = Tsave{k};
     Y = Ysave{k};
@@ -399,9 +399,9 @@ for k = 1:5
     title([pointNames{k},': barycentric inertial frame, three periods']);
     legend('Spacecraft trajectory','Earth trajectory','Moon trajectory', ...
         'Earth at t = 0','Moon at t = 0','Location','best');
-    SaveFigure(fig,outputDir,['Bonus_',pointNames{k},'_Inertial']);
+    SaveFigure(fig,outputDir,['Inertial_',pointNames{k}]);
 end
-fprintf('BONUS INTERPRETATION\n');
+fprintf('INERTIAL FRAME INTERPRETATION\n');
 fprintf(['The transformation uses the same barycenter and z-axis, with the\n', ...
     'inertial X-axis pointing toward the Moon at t = 0. An unperturbed\n', ...
     'equilibrium would trace a circle; these plots show the perturbed motion.\n\n']);
