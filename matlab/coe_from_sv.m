@@ -1,121 +1,77 @@
-% ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  function coe = coe_from_sv(R,V,mu)
-% ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-%{
-% This function computes the classical orbital elements (coe)
-% from the state vector (R,V) using Algorithm 4.1.
+function coe = coe_from_sv(r_vec, v_vec, mu)
+%COE_FROM_SV Convert ECI Cartesian state vector to classical orbital elements.
+%   coe = COE_FROM_SV(r_vec, v_vec, mu)
 %
-  mu   - gravitational parameter (km^3/s^2)
-  R    - position vector in the geocentric equatorial frame (km)
-  V    - velocity vector in the geocentric equatorial frame (km)
-  r, v - the magnitudes of R and V
-  vr   - radial velocity component (km/s)
-  H    - the angular momentum vector (km^2/s)
-  h    - the magnitude of H (km^2/s)
-  incl - inclination of the orbit (rad)
-  N    - the node line vector (km^2/s)
-  n    - the magnitude of N
-  cp   - cross product of N and R
-  RA   - right ascension of the ascending node (rad)
-  E    - eccentricity vector
-  e    - eccentricity (magnitude of E)
-  eps  - a small number below which the eccentricity is considered
-         to be zero
-  w    - argument of perigee (rad)
-  TA   - true anomaly (rad)
-  a    - semimajor axis (km)
-  pi   - 3.1415926...
-  coe  - vector of orbital elements [h e RA incl w TA a]
+%   Inputs:
+%     r_vec - Position vector in ECI frame [km] (1x3 or 3x1)
+%     v_vec - Velocity vector in ECI frame [km/s] (1x3 or 3x1)
+%     mu    - Central body gravitational parameter [km^3/s^2]
+%
+%   Output:
+%     coe   - [h, e, raan, inc, argp, nu, a] where:
+%               h    : specific angular momentum magnitude [km^2/s]
+%               e    : eccentricity [-]
+%               raan : right ascension of ascending node [rad]
+%               inc  : inclination [rad]
+%               argp : argument of perigee [rad]
+%               nu   : true anomaly [rad]
+%               a    : semi-major axis [km]
+%
+%   Reference:
+%     H. D. Curtis, Orbital Mechanics for Engineering Students, Algorithm 4.1.
+%
+%   Author: Dominic J. D'Aquin
 
-  User M-functions required: None
-%}
-% ---------------------------------------------
+r = r_vec(:);
+v = v_vec(:);
+r_mag = norm(r);
+v_mag = norm(v);
+vr = dot(r, v) / r_mag;
 
-%eps = 0;
-eps = 1.e-6;
+h_vec = cross(r, v);
+h = norm(h_vec);
 
-r    = norm(R);
-v    = norm(V);
+inc = acos(max(-1, min(1, h_vec(3) / h)));
 
-vr   = dot(R,V)/r;
+n_vec = cross([0; 0; 1], h_vec);
+n_mag = norm(n_vec);
 
-H    = cross(R,V);
-h    = norm(H);
-
-%...Equation 4.7:
-incl = acos(H(3)/h);
-
-%...Equation 4.8:
-N    = cross([0 0 1],H);
-n    = norm(N);
-
-%...Equation 4.9 (incorporating the case incl = 0):
-if incl ~= 0 %Inclined orbit
-    RA = acos(N(1)/n);
-    if N(2) < 0
-        RA = 2*pi - RA;
-    end
-else %Equatorial orbit
-    RA = 0;
+tol = 1e-10;
+if n_mag > tol
+    raan = mod(atan2(n_vec(2), n_vec(1)), 2*pi);
+else
+    raan = 0;
 end
 
-%...Equation 4.10:
-E = 1/mu*((v^2 - mu/r)*R - r*vr*V);
-e = norm(E);
+e_vec = ((v_mag^2 - mu / r_mag) * r - r_mag * vr * v) / mu;
+e = norm(e_vec);
 
-%...Equation 4.12 (incorporating the cases incl = 0 and e = 0):
-if incl ~= 0   %Inclined orbit
-    if e > eps %Non-circular orbit
-        w = acos(dot(N,E)/n/e);
-        if E(3) < 0
-            w = 2*pi - w;
-        end
-    else       %Circular orbit
-        w = 0;
-    end 
-else %Equatorial orbit
-    if e > eps %Non-circular orbit
-        w = acos(E(1)/e);
-        if E(2) <0
-            w = 2*pi - w;
-        end
-    else       %Circular orbit 
-        w = 0;
+if n_mag > tol && e > tol
+    argp = acos(max(-1, min(1, dot(n_vec, e_vec) / (n_mag * e))));
+    if e_vec(3) < 0
+        argp = 2*pi - argp;
     end
+elseif e > tol
+    argp = mod(atan2(e_vec(2), e_vec(1)), 2*pi);
+else
+    argp = 0;
 end
 
-%...Equation 4.13a (incorporating the cases incl = 0 and e = 0):
-if incl ~= 0   %Inclined orbit
-    if e > eps %Non-circular orbit
-        TA = acos(dot(E,R)/e/r);
-        if vr < 0
-            TA = 2*pi - TA;
-        end 
-    else       %Circular orbit
-        TA = acos(dot(N,R)/n/r);
-        if R(3) < 0
-            TA = 2*pi - TA;
-        end
+if e > tol
+    nu = acos(max(-1, min(1, dot(e_vec, r) / (e * r_mag))));
+    if vr < 0
+        nu = 2*pi - nu;
     end
-else           %Equatorial orbit
-    if e > eps %Non-circular orbit
-        TA = acos(dot(E,R)/e/r);
-        if vr < 0
-            TA = 2*pi - TA;
-        end 
-    else       %Circular orbit
-        TA = acos(R(1)/r);
-        if R(2) < 0
-            TA = 2*pi - TA;
-        end
+elseif n_mag > tol
+    cp = cross(n_vec, r);
+    nu = acos(max(-1, min(1, dot(n_vec, r) / (n_mag * r_mag))));
+    if cp(3) < 0
+        nu = 2*pi - nu;
     end
+else
+    nu = mod(atan2(r(2), r(1)), 2*pi);
 end
 
-%...Equation 4.62 (a < 0 for a hyperbola):
-a = h^2/mu/(1 - e^2);
-
-coe = [h e RA incl w TA a];
-
-end  %coe_from_sv
-% ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
+a = h^2 / (mu * (1 - e^2));
+coe = [h, e, raan, inc, argp, nu, a];
+end

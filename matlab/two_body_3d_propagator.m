@@ -104,7 +104,7 @@ r2cm = r2 - Rcm;             % Body 2 relative to CM [km]
 
 % Save results beside this script, regardless of the current folder.
 scriptDir = fileparts(mfilename('fullpath'));
-outDir = fullfile(scriptDir,'AE429_HW1_Results');
+outDir = fullfile(scriptDir,'two_body_results');
 
 if ~exist(outDir,'dir')
     mkdir(outDir);

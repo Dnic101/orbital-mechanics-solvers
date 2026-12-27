@@ -47,12 +47,12 @@ scriptDir = fileparts(mfilename('fullpath'));
 if isempty(scriptDir)
     scriptDir = pwd;
 end
-outputDir = fullfile(scriptDir,'AE429_HW2_Output');
+outputDir = fullfile(scriptDir,'cr3bp_output');
 if ~exist(outputDir,'dir')
     mkdir(outputDir);
 end
 % MATLAB appends to an existing diary when the script is run again.
-diary(fullfile(outputDir,'AE429_HW2_Results.txt'));
+diary(fullfile(outputDir,'cr3bp_results.txt'));
 fprintf('\n====================================================\n');
 fprintf('Orbital Mechanics Solver - EARTH-MOON CR3BP\n');
 fprintf('====================================================\n\n');
@@ -405,7 +405,7 @@ fprintf('BONUS INTERPRETATION\n');
 fprintf(['The transformation uses the same barycenter and z-axis, with the\n', ...
     'inertial X-axis pointing toward the Moon at t = 0. An unperturbed\n', ...
     'equilibrium would trace a circle; these plots show the perturbed motion.\n\n']);
-save(fullfile(outputDir,'AE429_HW2_NumericalResults.mat'), ...
+save(fullfile(outputDir,'cr3bp_numerical_results.mat'), ...
     'mE','mM','R','mu','LP','LP_km','xiPoly','xiNum','nearGuesses', ...
     'nearResiduals','guesses','rootReached','skipped','deltaX','tspan', ...
     'Tsave','Ysave','maxDisplacement_km','finalDisplacement_km','maxJacobiDrift');

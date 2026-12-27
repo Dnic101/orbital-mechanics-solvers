@@ -20,30 +20,16 @@ function j2_and_drag_propagator
 %   pp. 172-175, Eqs. (4.35),(4.36),(4.44), Algorithm 4.2: reverse map.
 %   pp. 177-180, especially p. 179, Eqs. (4.47),(4.48): J2 rates.
 %   p. 553, Eq. (11.1): D = (1/2)*rho*v^2*CD*A.
-% AE429, 7 Oct 2026, slides 3-5: J2 acceleration and precession rates.
-% AE429, 12 Oct 2026, slide 2: exponential atmosphere and density table;
-%   slides 3-5: circularization and orbital decay.
-% Cartesian J2 components follow the Oct 7 lecture; atan2 versions of
-% Curtis's angle formulas below preserve quadrants without acos ambiguity.
+% Standard Cartesian J2 oblateness acceleration and exponential atmosphere
+% drag model; atan2 angle recovery preserves quadrants without acos ambiguity.
 %
 % OUTPUT AND USE
 % Save as j2_and_drag_propagator.m, then press Run (or enter its filename).
 % MATLAB R2016b or newer; no extra toolbox or external M-files required.
-% Revision 2: all values are computed during YOUR MATLAB run.
-% Each run creates AE429_HW3_Output/run_YYYYMMDD_HHMMSS beside this file.
+% Each run creates j2_drag_output/run_YYYYMMDD_HHMMSS beside this file.
 % It saves PNG/PDF/FIG plots, four full histories (CSV), MAT data, initial
-% conditions, rate and drag-search tables, validation checks, a numerical
-% summary, console log, source-code appendix, and a ZIP to return for review.
-% No prior Python result is inserted into the numerical output.
-% The final written submission will be assembled after these results are
-% reviewed. Retain the actual M-file and plot files as submission artifacts.
-%
-% COURSE CONVERTER
-% A local copy of the supplied coe_from_sv.m is included and cross-checked
-% against the atan2 element recovery used for continuous histories.
-% Its output order is [h,e,RAAN,i,omega,nu,a], angles in radians.
-% Only the local function name and roundoff guards on acos are changed.
-% The reverse map is implemented from Curtis; sv_from_coe.m is not needed.
+% conditions, rate and drag-search tables, validation checks, and a summary.
+% State-to-element conversion is cross-checked against coe_from_sv.m.
 
 clc;
 close all;
@@ -51,7 +37,7 @@ close all;
 %% CONSTANTS, OUTPUT DIRECTORY, AND INTEGRATION SETTINGS
 
 C.mu = 398600;                    % Earth gravity parameter [km^3/s^2]
-C.R = 6378;                       % Assignment Earth radius [km]
+C.R = 6378;                       % Nominal Earth equatorial radius [km]
 C.J2 = 1.08263e-3;                % Curtis Table 4.3 [-]
 C.gapTol = 1.0;                   % Circularization: ha-hp <= 1 km
 C.deorbit = 80;                   % Actual satellite altitude [km]
@@ -60,7 +46,7 @@ C.maxDays = 500;                  % Safety cap; not a predicted lifetime
 scriptDir = fileparts(mfilename('fullpath'));
 if isempty(scriptDir), scriptDir = pwd; end
 sourcePath = [mfilename('fullpath') '.m'];
-outputDir = newRunFolder(fullfile(scriptDir,'AE429_HW3_Output'));
+outputDir = newRunFolder(fullfile(scriptDir,'j2_drag_output'));
 copyfile(sourcePath,fullfile(outputDir,'j2_and_drag_propagator.m'));
 writeText(fullfile(outputDir,'MATLAB_Code_Appendix.txt'), ...
     sprintf('APPENDIX A - MATLAB SOURCE CODE\n\n%s',fileread(sourcePath)));
@@ -91,7 +77,7 @@ fprintf('Circularization gap tolerance = %.1f km\n',C.gapTol);
 % omega = 30 deg, nu = 0 deg. Thus hp = 822 km and ha = 2422 km.
 % These are initial osculating elements, rather than mean elements.
 %
-% Oct 7 slide 5 / Curtis p. 179:
+% Curtis (2005), p. 179:
 % B = (3/2)*sqrt(mu)*J2*R^2 / ((1-e^2)^2*a^(7/2)) [rad/s]
 % Omega_dot = -B*cos(i)
 % omega_dot = -B*((5/2)*sin(i)^2 - 2).
@@ -360,7 +346,7 @@ captionFile(outputDir,6,'P2b_Deorbit', ...
 % Lifetimes here are deterministic outputs of the specified static model.
 
 % Independent two-body control: all recovered elements must stay fixed.
-fprintf('Stage 5/6: two-body control, course-helper comparison, and validation.\n');
+fprintf('Stage 5/6: two-body control, independent element-converter comparison, and validation.\n');
 [tv,yv]=ode113(@(t,y) rhs(t,y,C,'twoBody',0), ...
     linspace(0,4*T1,1201),y01,opts);
 Ev=stateHistory(yv,C.mu);
@@ -393,16 +379,16 @@ fprintf('Fine-minus-selected 80 km event time [s]: %.6f\n', ...
     SHfine.t80-SH.t80);
 assert(abs(S0fine.t80-S0.t80)<60,'Baseline time not converged to 60 s.');
 assert(abs(SHfine.t80-SH.t80)<60,'Selected time not converged to 60 s.');
-% Cross-check the supplied course algorithm, with its different output order.
+% Cross-check against standalone coe_from_sv.m.
 courseError1 = compareCourseHelper(y1,E1,C.mu);
 courseError2 = compareCourseHelper(y2a,E2a,C.mu);
-fprintf('Course-helper max errors [a(km),e,i(rad),RAAN(rad),omega(rad)]:\n');
+fprintf('Element-converter max errors [a(km),e,i(rad),RAAN(rad),omega(rad)]:\n');
 fprintf('J2   : '); fprintf('%.3g ',courseError1); fprintf('\n');
 fprintf('Drag : '); fprintf('%.3g ',courseError2); fprintf('\n');
 assert(max([courseError1(1),courseError2(1)])<1e-5, ...
-    'Course-helper semimajor-axis cross-check failed.');
+    'Element-converter semimajor-axis cross-check failed.');
 assert(max([courseError1(2:5),courseError2(2:5)])<1e-7, ...
-    'Course-helper angle/eccentricity cross-check failed.');
+    'Element-converter angle/eccentricity cross-check failed.');
 
 % Save full baseline and selected histories including Cartesian states.
 t80Base=linspace(0,S0.t80,30001).';
@@ -449,11 +435,11 @@ Results.eventResidual_km=[norm(S0.y80(1:3))-C.R-C.deorbit, ...
 Results.elapsed_s=toc(runClock); Results.run_finished=datestr(now,31);
 Results.validation_passed=true;
 
-fprintf('Stage 6/6: saving numerical summary, tables, data, and return ZIP.\n');
+fprintf('Stage 6/6: saving numerical summary, tables, and MAT data.\n');
 writeRunTables(outputDir,Results);
 writeRunSummary(outputDir,Results);
 % Store plain arrays/structs, without solver function handles, for review.
-save(fullfile(outputDir,'AE429_HW3_Data.mat'), ...
+save(fullfile(outputDir,'j2_drag_results.mat'), ...
     'Results','C','coe1','coe2','t1','y1','E1','t2a','y2a','E2a', ...
     't80Base','y80Base','E80Base','t80Half','y80Half','E80Half','-v7');
 writeText(fullfile(outputDir,'RUN_STATUS.txt'), ...
@@ -461,23 +447,7 @@ writeText(fullfile(outputDir,'RUN_STATUS.txt'), ...
 fprintf('COMPLETE. Baseline %.8f days; selected %.8f days; target error %.6f %%.\n', ...
     S0.t80/86400,SH.t80/86400,halfError);
 fprintf('Output folder: %s\n',outputDir);
-fprintf('Review Run_Summary.txt and send AE429_HW3_Return.zip back for validation.\n');
-diary off; % Flush the console log before putting it in the ZIP.
-files=dir(outputDir); names={files(~[files.isdir]).name};
-zipOK=true;
-try
-    zip(fullfile(outputDir,'AE429_HW3_Return.zip'),names,outputDir);
-catch zipError
-    % A ZIP error must not discard an otherwise complete numerical run.
-    writeText(fullfile(outputDir,'ZIP_NOTE.txt'),zipError.message);
-    zipOK=false;
-    warning('AE429:ZipFailed','ZIP could not be created; send the output folder instead.');
-end
-if zipOK
-    fprintf('Return bundle: %s\n',fullfile(outputDir,'AE429_HW3_Return.zip'));
-else
-    fprintf('Return the output folder: %s\n',outputDir);
-end
+diary off;
 catch ME
     Results.validation_passed=false;
     Results.error=getReport(ME,'extended','hyperlinks','off');
@@ -718,8 +688,8 @@ labels={'J2 nodal rate difference';'J2 perigee rate difference'; ...
     'Baseline 80-km residual';'Selected 80-km residual'; ...
     'Baseline refinement time change';'Selected refinement time change'; ...
     'Nominal half-time error';'Refined half-time error'; ...
-    'Course-helper semimajor-axis difference'; ...
-    'Course-helper eccentricity/angle difference'; ...
+    'Element-converter semimajor-axis difference'; ...
+    'Element-converter eccentricity/angle difference'; ...
     'Largest sampled drag energy increase'};
 metric=[abs(R.rateErrorPct(:));R.energyDrift;R.hzDrift; ...
     R.twoBodyError(1:2).';R.planeError_deg(:);abs(R.eventResidual_km(:)); ...
@@ -861,8 +831,7 @@ fprintf(fid,'SOURCES\n');
 fprintf(fid,'Curtis, Orbital Mechanics for Engineering Students, 1st ed. (2005):\n');
 fprintf(fid,'pp.159-161 Alg.4.1; pp.172-175 Eqs.4.35,4.36,4.44/Alg.4.2;\n');
 fprintf(fid,'pp.177-180, especially p.179 Eqs.4.47-4.48; p.553 Eq.11.1.\n');
-fprintf(fid,'AE429 Oct 7 slides 3-5; Oct 12 slide 2 and slides 3-5.\n');
-fprintf(fid,'Instructor-supplied coe_from_sv.m (local copy, numeric acos guards).\n\n');
+fprintf(fid,'Standalone coe_from_sv.m cross-check (Curtis Algorithm 4.1).\n\n');
 fprintf(fid,'FILES FOR REVIEW AND FINAL ASSEMBLY\n');
 fprintf(fid,'Six figures: PNG, PDF, and editable FIG; see Figure_Captions.txt.\n');
 fprintf(fid,'Four histories: elements, Cartesian states, actual/apsidal altitudes.\n');
@@ -870,7 +839,6 @@ fprintf(fid,'Summary tables, JSON, MAT data, console log, and validation CSV.\n'
 fprintf(fid,'MATLAB_Code_Appendix.txt contains the exact source used for this run.\n');
 fprintf(fid,'j2_and_drag_propagator.m is retained to meet the actual .m-file requirement.\n');
 fprintf(fid,'A plain .txt alone cannot contain the required plotted histories.\n');
-fprintf(fid,'Return AE429_HW3_Return.zip for validation before final assembly.\n');
 end
 
 function writeSummaryInitial(fid,E,C)
@@ -885,127 +853,8 @@ function x=safeAcos(x)
 x=acos(max(-1,min(1,x)));
 end
 
-%% LOCAL COPY OF INSTRUCTOR-SUPPLIED COE_FROM_SV
-% Source: supplied coe_from_sv.m, Curtis Algorithm 4.1.
-% Adaptations: local function name, V units comment, and safeAcos guards.
-% ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  function coe = course_coe_from_sv(R,V,mu)
-% ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-%{
-% This function computes the classical orbital elements (coe)
-% from the state vector (R,V) using Algorithm 4.1.
-%
-  mu   - gravitational parameter (km^3/s^2)
-  R    - position vector in the geocentric equatorial frame (km)
-  V    - velocity vector in the geocentric equatorial frame (km/s)
-  r, v - the magnitudes of R and V
-  vr   - radial velocity component (km/s)
-  H    - the angular momentum vector (km^2/s)
-  h    - the magnitude of H (km^2/s)
-  incl - inclination of the orbit (rad)
-  N    - the node line vector (km^2/s)
-  n    - the magnitude of N
-  cp   - cross product of N and R
-  RA   - right ascension of the ascending node (rad)
-  E    - eccentricity vector
-  e    - eccentricity (magnitude of E)
-  eps  - a small number below which the eccentricity is considered
-         to be zero
-  w    - argument of perigee (rad)
-  TA   - true anomaly (rad)
-  a    - semimajor axis (km)
-  pi   - 3.1415926...
-  coe  - vector of orbital elements [h e RA incl w TA a]
-
-  User M-functions required: None
-%}
-% ---------------------------------------------
-
-%eps = 0;
-eps = 1.e-6;
-
-r    = norm(R);
-v    = norm(V);
-
-vr   = dot(R,V)/r;
-
-H    = cross(R,V);
-h    = norm(H);
-
-%...Equation 4.7:
-incl = safeAcos(H(3)/h);
-
-%...Equation 4.8:
-N    = cross([0 0 1],H);
-n    = norm(N);
-
-%...Equation 4.9 (incorporating the case incl = 0):
-if incl ~= 0 %Inclined orbit
-    RA = safeAcos(N(1)/n);
-    if N(2) < 0
-        RA = 2*pi - RA;
-    end
-else %Equatorial orbit
-    RA = 0;
+%% STANDALONE ELEMENT-CONVERTER CROSS-CHECK
+function coe = course_coe_from_sv(R, V, mu)
+% Delegates to the repository's clean coe_from_sv.m implementation.
+coe = coe_from_sv(R, V, mu);
 end
-
-%...Equation 4.10:
-E = 1/mu*((v^2 - mu/r)*R - r*vr*V);
-e = norm(E);
-
-%...Equation 4.12 (incorporating the cases incl = 0 and e = 0):
-if incl ~= 0   %Inclined orbit
-    if e > eps %Non-circular orbit
-        w = safeAcos(dot(N,E)/n/e);
-        if E(3) < 0
-            w = 2*pi - w;
-        end
-    else       %Circular orbit
-        w = 0;
-    end 
-else %Equatorial orbit
-    if e > eps %Non-circular orbit
-        w = safeAcos(E(1)/e);
-        if E(2) <0
-            w = 2*pi - w;
-        end
-    else       %Circular orbit 
-        w = 0;
-    end
-end
-
-%...Equation 4.13a (incorporating the cases incl = 0 and e = 0):
-if incl ~= 0   %Inclined orbit
-    if e > eps %Non-circular orbit
-        TA = safeAcos(dot(E,R)/e/r);
-        if vr < 0
-            TA = 2*pi - TA;
-        end 
-    else       %Circular orbit
-        TA = safeAcos(dot(N,R)/n/r);
-        if R(3) < 0
-            TA = 2*pi - TA;
-        end
-    end
-else           %Equatorial orbit
-    if e > eps %Non-circular orbit
-        TA = safeAcos(dot(E,R)/e/r);
-        if vr < 0
-            TA = 2*pi - TA;
-        end 
-    else       %Circular orbit
-        TA = safeAcos(R(1)/r);
-        if R(2) < 0
-            TA = 2*pi - TA;
-        end
-    end
-end
-
-%...Equation 4.62 (a < 0 for a hyperbola):
-a = h^2/mu/(1 - e^2);
-
-coe = [h e RA incl w TA a];
-
-end  %coe_from_sv
-% ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-

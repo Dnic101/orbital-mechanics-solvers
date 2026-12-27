@@ -1,5 +1,7 @@
 # Orbital Mechanics Solvers
 
+[![Verify](https://github.com/Dnic101/orbital-mechanics-solvers/actions/workflows/verify.yml/badge.svg)](https://github.com/Dnic101/orbital-mechanics-solvers/actions/workflows/verify.yml)
+
 Numerical solvers for three-dimensional two-body propagation, the Earth-Moon circular restricted three-body problem (CR3BP), J2 zonal-harmonic perturbations, atmospheric drag orbital decay, and classical orbital element conversions in MATLAB and Python.
 
 ## Solvers Included
@@ -8,11 +10,10 @@ Numerical solvers for three-dimensional two-body propagation, the Earth-Moon cir
 - `two_body_3d_propagator.m`: Inertial 3D two-body integration (`ode45` / `ode113`) with relative orbit geometry and conservation checks.
 - `earth_moon_cr3bp.m`: Earth-Moon CR3BP collinear and triangular Lagrange point root solving (`L1` to `L5`), rotating and inertial frame propagation, and Jacobi constant verification.
 - `j2_and_drag_propagator.m`: ECI Cartesian propagation with J2 oblateness, exponential atmospheric drag, osculating element recovery, and de-orbit lifetime calculation.
-- `coe_from_sv.m` and `sv_from_coe.m`: Bidirectional conversions between ECI state vectors and classical orbital elements.
+- `coe_from_sv.m` and `sv_from_coe.m`: Original bidirectional ECI state-vector and classical orbital element converters (following Curtis, *Orbital Mechanics for Engineering Students*, Algorithms 4.1 and 4.5).
 
 ### Python Verification & Plotting (`python/`)
 - `verify_orbital_solvers.py`: Headless NumPy/SciPy verification suite (`DOP853` and `RK45`) that checks energy, angular momentum, Jacobi constant, analytic J2 drift rates, and LEO drag decay, and writes all figures to `figures/`.
-- `thermal_radiation_solver.py`: Planck spectral radiance peak verification against Wien's displacement law and multi-layer insulation (MLI) thermal sizing.
 
 ## Headless Run Commands
 
