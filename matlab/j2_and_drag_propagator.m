@@ -849,7 +849,7 @@ fprintf(fid,'Initial perigee / apogee altitudes = %.6f / %.6f km.\n', ...
 end
 
 function x=safeAcos(x)
-% Numerical guard on the instructor routine's inverse-cosine arguments.
+% Numerical guard on inverse-cosine arguments.
 x=acos(max(-1,min(1,x)));
 end
 

@@ -16,7 +16,7 @@
 %   One primary-system orbital period = 2*pi nondimensional time units.
 %   Dots in the ODE denote derivatives with respect to nondimensional time.
 %
-% SUBMISSION OUTPUT
+% OUTPUT ARTIFACTS
 %   Five separate rotating-frame figures and five separate inertial figures.
 %   Supplementary close-ups for L3-L5 and a root-convergence investigation.
 % 
@@ -444,7 +444,7 @@ function C = JacobiConstant(Y,mu)
     C = x.^2 + yy.^2 + 2*(1-mu)./r1 + 2*mu./r2 - v2;
 end
 function SaveFigure(fig,outputDir,baseName)
-% Save each figure separately in raster and vector formats for submission.
+% Save each figure separately in raster and vector formats.
     drawnow;
     if exist('exportgraphics','file') ~= 0
         exportgraphics(fig,fullfile(outputDir,[baseName,'.png']), ...
